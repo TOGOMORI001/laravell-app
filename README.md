@@ -6,16 +6,18 @@ Auteur : Mouhib Laifi, groupe MDW32.
 
 Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication : pages publiques, back-office authentifié, API JSON et tests Pest. Chaque session se termine par un tag Git (`lab-01`, puis un tag par session).
 
-## État actuel (tag lab-06)
+## État actuel (tag lab-06b)
 
 - Inscription, connexion et déconnexion avec empreintes de mots de passe et renouvellement/invalidation de session.
 - Les écritures d'articles et l'accès au back-office nécessitent une connexion ; chaque nouvel article est associé à son auteur.
 - Les auteurs peuvent modifier leurs articles ; les administrateurs peuvent gérer les catégories et modifier ou supprimer tous les articles.
 - La page `/mes-articles` affiche uniquement les articles de l'utilisateur connecté.
-- Back-office des catégories et des tags sous `/admin` (`CategoryController`, `TagController`), protégé par `auth` et `writable`. La gestion des catégories est réservée aux administrateurs par le Gate `manage-categories`.
+- Le middleware `admin` protège toute la zone `/admin` ; les Gates `manage-categories` et `manage-tags` protègent aussi les opérations et les liens du menu.
+- `PostPolicy` contrôle la lecture, la création, la modification et la suppression. Les visiteurs voient les articles publiés, les auteurs voient aussi leurs brouillons et les administrateurs voient tous les articles.
+- Le défi ajoute la gestion des rôles (`/admin/utilisateurs`) ; un administrateur ne peut pas modifier son propre rôle.
 - Messages de validation en français (`lang/fr/validation.php`, `APP_LOCALE=fr`), avec des noms de champs lisibles et un message propre au slug des catégories et des tags.
 - Pages 404 et 503 affichées dans le layout du site (`resources/views/errors`), et pages dédiées lorsqu'un article ou une catégorie est introuvable.
-- Tests Pest : `AuthTest`, `AuthorizationTest`, `PostPagesTest`, `PostWriteTest`, `PostRelationsTest`, `PostTaxonomyTest`, `PostFeedbackTest`, `SiteWritableTest`, `CategoryAdminTest`, `TagAdminTest` et `ErrorPagesTest`.
+- Tests Pest : `AuthTest`, `AuthorizationTest`, `AdminAccessTest`, `PostVisibilityTest`, `UserRoleTest`, `PostPagesTest`, `PostWriteTest`, `PostRelationsTest`, `PostTaxonomyTest`, `PostFeedbackTest`, `SiteWritableTest`, `CategoryAdminTest`, `TagAdminTest` et `ErrorPagesTest`.
 
 ## Routes disponibles
 
@@ -47,12 +49,14 @@ Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication 
 | GET | `/admin/categories/{category}/edit` | `admin.categories.edit` | `CategoryController@edit` (admin) |
 | PUT | `/admin/categories/{category}` | `admin.categories.update` | `CategoryController@update` (admin) |
 | DELETE | `/admin/categories/{category}` | `admin.categories.destroy` | `CategoryController@destroy` (admin) |
-| GET | `/admin/tags` | `admin.tags.index` | `TagController@index` |
-| GET | `/admin/tags/create` | `admin.tags.create` | `TagController@create` |
-| POST | `/admin/tags` | `admin.tags.store` | `TagController@store` |
-| GET | `/admin/tags/{tag}/edit` | `admin.tags.edit` | `TagController@edit` |
-| PUT | `/admin/tags/{tag}` | `admin.tags.update` | `TagController@update` |
-| DELETE | `/admin/tags/{tag}` | `admin.tags.destroy` | `TagController@destroy` |
+| GET | `/admin/utilisateurs` | `admin.users.index` | `AdminUserController@index` (admin) |
+| PATCH | `/admin/utilisateurs/{user}/role` | `admin.users.role` | `AdminUserController@updateRole` (admin, sauf son propre compte) |
+| GET | `/admin/tags` | `admin.tags.index` | `TagController@index` (admin) |
+| GET | `/admin/tags/create` | `admin.tags.create` | `TagController@create` (admin) |
+| POST | `/admin/tags` | `admin.tags.store` | `TagController@store` (admin) |
+| GET | `/admin/tags/{tag}/edit` | `admin.tags.edit` | `TagController@edit` (admin) |
+| PUT | `/admin/tags/{tag}` | `admin.tags.update` | `TagController@update` (admin) |
+| DELETE | `/admin/tags/{tag}` | `admin.tags.destroy` | `TagController@destroy` (admin) |
 
 ## Prérequis
 
@@ -168,3 +172,26 @@ Back-office des catégories et des tags, messages de validation en français, pa
 ![Barre de navigation d'un utilisateur connecté, avec le message « Vous êtes connecté. »](screenshots/s11-connexion.png)
 
 ![Page 403 quand un auteur ouvre la modification de l'article d'un autre auteur](screenshots/s11-interdit.png)
+
+### Session 12
+
+![Page 403 « Réservé aux administrateurs. » pour un compte auteur sur /admin/tags](screenshots/s12-admin-interdit.png)
+
+![Barre de navigation d'un compte auteur, sans les liens Catégories et Tags](screenshots/s12-menu-auteur.png)
+
+## Comparaison avec le starter kit Livewire
+
+| Fonction | Mini-CMS (authentification manuelle) | Starter kit Livewire |
+|---|---|---|
+| Routes d'authentification | `/inscription`, `/connexion`, `/deconnexion` définies dans `routes/web.php` | Routes et contrôleurs d'authentification fournis par Fortify |
+| Inscription | `RegisterController` et `RegisterRequest` | `CreateNewUser` dans `app/Actions/Fortify` |
+| Connexion | `LoginController` utilise `Auth::attempt()` et régénère la session | Fortify fournit le contrôleur ; l'écran est un composant Livewire |
+| Déconnexion | Le contrôleur exécute `logout()`, `invalidate()` et `regenerateToken()` | Fortify fournit la route ; Livewire fournit l'action de déconnexion |
+| Limitation des tentatives | Non implémentée | 5 tentatives par minute par e-mail et adresse IP |
+| Mot de passe oublié | Non implémenté | Réinitialisation de mot de passe fournie par Fortify |
+| Vérification de l'e-mail | Non implémentée | Vérification fournie par Fortify et middleware `verified` |
+| Double authentification | Non implémentée | Double authentification et passkeys disponibles |
+| Rôles et autorisations | Rôle utilisateur, Gates, `PostPolicy` et middleware `admin` | À implémenter selon les règles de l'application |
+| Tests | Tests Pest d'authentification, d'accès administrateur, de rôle et de visibilité | Tests PHPUnit pour l'authentification, les réglages et le tableau de bord |
+
+Dans un vrai projet, je garderais du kit la limitation des tentatives, la réinitialisation de mot de passe et la vérification d'adresse, car elles apportent des protections importantes sans devoir les réécrire. Je conserverais les règles d'autorisation propres au domaine dans l'application, car aucun starter kit ne peut connaître les rôles et les droits métier de Mini-CMS.
