@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Post;
+use App\Models\User;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -44,14 +45,16 @@ it('returns 404 for an unknown post', function () {
     $this->get('/posts/999')->assertNotFound();
 });
 
-it('shows the create form', function () {
-    $this->get(route('posts.create'))
+it('shows the create form to a logged-in user', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('posts.create'))
         ->assertOk()
         ->assertSee('Nouvel article');
 });
 
 it('returns validation errors and preserves invalid form input', function () {
-    $response = $this->from(route('posts.create'))
+    $response = $this->actingAs(User::factory()->create())
+        ->from(route('posts.create'))
         ->followingRedirects()
         ->post(route('posts.store'), [
             'title' => 'Titre saisi',
@@ -67,12 +70,13 @@ it('returns validation errors and preserves invalid form input', function () {
 });
 
 it('creates a post and redirects to its detail page', function () {
-    $response = $this->post(route('posts.store'), [
-        'title' => 'Article créé depuis le formulaire',
-        'slug' => 'article-cree-depuis-le-formulaire',
-        'body' => 'Ce contenu respecte la longueur minimale requise.',
-        'is_published' => '1',
-    ]);
+    $response = $this->actingAs(User::factory()->create())
+        ->post(route('posts.store'), [
+            'title' => 'Article créé depuis le formulaire',
+            'slug' => 'article-cree-depuis-le-formulaire',
+            'body' => 'Ce contenu respecte la longueur minimale requise.',
+            'is_published' => '1',
+        ]);
 
     $post = Post::where('slug', 'article-cree-depuis-le-formulaire')->firstOrFail();
 
@@ -92,7 +96,8 @@ it('rejects duplicate and invalid slugs', function () {
         'is_published' => false,
     ]);
 
-    $this->from(route('posts.create'))
+    $this->actingAs(User::factory()->create())
+        ->from(route('posts.create'))
         ->post(route('posts.store'), [
             'title' => 'Article dupliqué',
             'slug' => 'article-existant',
@@ -101,7 +106,8 @@ it('rejects duplicate and invalid slugs', function () {
         ->assertRedirect(route('posts.create'))
         ->assertSessionHasErrors('slug');
 
-    $this->from(route('posts.create'))
+    $this->actingAs(User::factory()->create())
+        ->from(route('posts.create'))
         ->post(route('posts.store'), [
             'title' => 'Slug invalide',
             'slug' => 'Slug avec espaces',

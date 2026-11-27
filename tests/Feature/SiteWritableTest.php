@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Post;
+use App\Models\User;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -8,13 +9,15 @@ beforeEach(function () {
 
 it('blocks post writes when the site is read-only', function () {
     config(['site.read_only' => true]);
-    $post = Post::factory()->create();
+    $author = User::factory()->create();
+    $post = Post::factory()->create(['user_id' => $author->id]);
 
-    $this->put(route('posts.update', $post), [
-        'title' => 'Titre modifié',
-        'slug' => $post->slug,
-        'body' => 'Un contenu assez long pour passer la validation.',
-    ])->assertServiceUnavailable();
+    $this->actingAs($author)
+        ->put(route('posts.update', $post), [
+            'title' => 'Titre modifié',
+            'slug' => $post->slug,
+            'body' => 'Un contenu assez long pour passer la validation.',
+        ])->assertServiceUnavailable();
 
     expect($post->fresh()->title)->not->toBe('Titre modifié');
 });
