@@ -6,12 +6,16 @@ Auteur : Mouhib Laifi, groupe MDW32.
 
 Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication : pages publiques, back-office authentifié, API JSON et tests Pest. Chaque session se termine par un tag Git (`lab-01`, puis un tag par session).
 
-## État actuel (tag lab-05b)
+## État actuel (tag lab-06)
 
-- Back-office des catégories et des tags sous `/admin` (`CategoryController`, `TagController`), protégé par le middleware `writable`, avec Form Requests et messages flash.
+- Inscription, connexion et déconnexion avec empreintes de mots de passe et renouvellement/invalidation de session.
+- Les écritures d'articles et l'accès au back-office nécessitent une connexion ; chaque nouvel article est associé à son auteur.
+- Les auteurs peuvent modifier leurs articles ; les administrateurs peuvent gérer les catégories et modifier ou supprimer tous les articles.
+- La page `/mes-articles` affiche uniquement les articles de l'utilisateur connecté.
+- Back-office des catégories et des tags sous `/admin` (`CategoryController`, `TagController`), protégé par `auth` et `writable`. La gestion des catégories est réservée aux administrateurs par le Gate `manage-categories`.
 - Messages de validation en français (`lang/fr/validation.php`, `APP_LOCALE=fr`), avec des noms de champs lisibles et un message propre au slug des catégories et des tags.
 - Pages 404 et 503 affichées dans le layout du site (`resources/views/errors`), et pages dédiées lorsqu'un article ou une catégorie est introuvable.
-- Tests Pest : `PostPagesTest`, `PostWriteTest`, `PostRelationsTest`, `PostTaxonomyTest`, `PostFeedbackTest`, `SiteWritableTest`, `CategoryAdminTest`, `TagAdminTest` et `ErrorPagesTest`.
+- Tests Pest : `AuthTest`, `AuthorizationTest`, `PostPagesTest`, `PostWriteTest`, `PostRelationsTest`, `PostTaxonomyTest`, `PostFeedbackTest`, `SiteWritableTest`, `CategoryAdminTest`, `TagAdminTest` et `ErrorPagesTest`.
 
 ## Routes disponibles
 
@@ -20,23 +24,29 @@ Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication 
 | GET | `/` | `home` | `PageController@home` |
 | GET | `/a-propos` | `about` | `PageController@about` |
 | GET | `/heure` | `time` | `PageController@time` |
+| GET | `/inscription` | `register` | `RegisterController@create` |
+| POST | `/inscription` | `register.store` | `RegisterController@store` |
+| GET | `/connexion` | `login` | `LoginController@create` |
+| POST | `/connexion` | `login.store` | `LoginController@store` |
+| POST | `/deconnexion` | `logout` | `LoginController@destroy` |
 | GET | `/posts` | `posts.index` | `PostController@index` |
 | GET | `/posts/archive/{year}` | `posts.archive` | `PostController@archive` |
 | GET | `/posts/categorie/{category:slug}` | `posts.category` | `PostController@byCategory` |
 | GET | `/posts/tag/{tag:slug}` | `posts.tag` | `PostController@byTag` |
-| GET | `/posts/create` | `posts.create` | `PostController@create` |
-| POST | `/posts` | `posts.store` | `PostController@store` |
 | GET | `/posts/{post}` | `posts.show` | `PostController@show` |
-| GET | `/posts/{post}/edit` | `posts.edit` | `PostController@edit` |
-| PUT | `/posts/{post}` | `posts.update` | `PostController@update` |
-| DELETE | `/posts/{post}` | `posts.destroy` | `PostController@destroy` |
-| PATCH | `/posts/{post}/publication` | `posts.publication` | `PostController@togglePublication` |
-| GET | `/admin/categories` | `admin.categories.index` | `CategoryController@index` |
-| GET | `/admin/categories/create` | `admin.categories.create` | `CategoryController@create` |
-| POST | `/admin/categories` | `admin.categories.store` | `CategoryController@store` |
-| GET | `/admin/categories/{category}/edit` | `admin.categories.edit` | `CategoryController@edit` |
-| PUT | `/admin/categories/{category}` | `admin.categories.update` | `CategoryController@update` |
-| DELETE | `/admin/categories/{category}` | `admin.categories.destroy` | `CategoryController@destroy` |
+| GET | `/mes-articles` | `my-posts` | `PostController@myPosts` |
+| GET | `/posts/create` | `posts.create` | `PostController@create` (auth) |
+| POST | `/posts` | `posts.store` | `PostController@store` (auth) |
+| GET | `/posts/{post}/edit` | `posts.edit` | `PostController@edit` (auth, author/admin) |
+| PUT | `/posts/{post}` | `posts.update` | `PostController@update` (auth, author/admin) |
+| DELETE | `/posts/{post}` | `posts.destroy` | `PostController@destroy` (auth, author/admin) |
+| PATCH | `/posts/{post}/publication` | `posts.publication` | `PostController@togglePublication` (auth, author/admin) |
+| GET | `/admin/categories` | `admin.categories.index` | `CategoryController@index` (admin) |
+| GET | `/admin/categories/create` | `admin.categories.create` | `CategoryController@create` (admin) |
+| POST | `/admin/categories` | `admin.categories.store` | `CategoryController@store` (admin) |
+| GET | `/admin/categories/{category}/edit` | `admin.categories.edit` | `CategoryController@edit` (admin) |
+| PUT | `/admin/categories/{category}` | `admin.categories.update` | `CategoryController@update` (admin) |
+| DELETE | `/admin/categories/{category}` | `admin.categories.destroy` | `CategoryController@destroy` (admin) |
 | GET | `/admin/tags` | `admin.tags.index` | `TagController@index` |
 | GET | `/admin/tags/create` | `admin.tags.create` | `TagController@create` |
 | POST | `/admin/tags` | `admin.tags.store` | `TagController@store` |
@@ -152,3 +162,9 @@ Back-office des catégories et des tags, messages de validation en français, pa
 ![Formulaire de catégorie envoyé vide, avec les messages de validation en français](screenshots/s10-validation.png)
 
 ![Page 404 du site pour une adresse inconnue](screenshots/s10-404.png)
+
+### Session 11
+
+![Barre de navigation d'un utilisateur connecté, avec le message « Vous êtes connecté. »](screenshots/s11-connexion.png)
+
+![Page 403 quand un auteur ouvre la modification de l'article d'un autre auteur](screenshots/s11-interdit.png)
