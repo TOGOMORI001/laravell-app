@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PostController;
@@ -37,7 +38,9 @@ Route::middleware('writable')->group(function () {
         Route::patch('/posts/{post}/publication', [PostController::class, 'togglePublication'])
             ->name('posts.publication');
 
-        Route::prefix('admin')->name('admin.')->group(function () {
+        Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+            Route::get('/utilisateurs', [AdminUserController::class, 'index'])->name('users.index');
+            Route::patch('/utilisateurs/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
             Route::resource('categories', CategoryController::class)->except('show');
             Route::resource('tags', TagController::class)->except('show');
         });
