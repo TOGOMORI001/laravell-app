@@ -70,13 +70,13 @@ test('the posts page lists database articles and shared navigation', function ()
         ->assertSeeText('Bienvenue sur Mini-CMS')
         ->assertSeeText('Comprendre le routage Laravel')
         ->assertSeeText('Les composants Blade')
-        ->assertSeeText('Préparer la suite du projet')
+        ->assertDontSeeText('Préparer la suite du projet')
         ->assertDontSeeText('Le projet Mini-CMS et ses objectifs.')
         ->assertSeeText("Présentation du projet fil rouge de l'atelier.")
         ->assertSeeText('Archive 2026')
         ->assertSee('href="http://localhost:8000/posts"', false);
 
-    expect(substr_count($response->getContent(), 'Brouillon'))->toBe(1);
+    expect(substr_count($response->getContent(), 'Brouillon'))->toBe(0);
 });
 
 test('a known post id displays the article and a link back to the list', function () {
